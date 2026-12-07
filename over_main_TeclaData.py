@@ -1,5 +1,6 @@
 import os
-from classXindeX import XindeX 
+import multiprocessing
+from classXindeX import Over_Main
 from Sdata import Sdata
 from datetime import date 
 from datetime import time 
@@ -103,32 +104,30 @@ def info():
 def main():
     print(f'P R U E B A S   SDATA \n{'='*50}')
  # 1- INSTANCIO EL OBJETO __________________________________________________________________________________
-    The_X_Men = XindeX()
+    The_X_Men = Over_Main(tipo_index='a', b_mode_all=True, b_loop=True)
     # 2- CREO LOS MENUS Y SUS FUNCIONES ASOCIADAS _____________________________________________________________
-    The_X_Men.addX(titulo='MenuPpal', 
+    The_X_Men.addX(titulo='MenuPpal', padre=None, ipadre=None,
                     lst_items=[ ('Swith Permite NULL', switch_permite_null) , ("TYPOS PYTHON",info),("FECHA/HORA",None),("ESPECIALS",None), ('ITERADORES', None), ('BETWEEN',sdata_between), ('MYSCELANEA', None)],
-                    fraseHead="| - TECLADO -  ME PIDES TIPO Y YO TE LO DEVUELVO EN UN DICCIONARIO"
                     )
-    The_X_Men.addX(titulo='SUB_TYPOS', lst_items=[("INT",sdata_int), ("FLOAT",sdata_float), ("STR",sdata_str), ("BOOL",sdata_bool)])  
-    The_X_Men.addX(titulo='SUB_FECHA', lst_items=[("DATE",sdata_date), ("TIME",sdata_time)])
-    The_X_Men.addX(titulo='SUB_ESPECIALS', lst_items=[("DNI",sdata_dni), ("MAIL",sdata_email), ("IP", sdata_ip)])
-    The_X_Men.addX(titulo='SUB_ITERADORES', lst_items=[("LIST",sdata_list), ("TUPLE",sdata_list), ("SET", sdata_list)])
-    The_X_Men.addX(titulo='SUB_MYSCELANEA', lst_items=[("RESET VALOR BY DEF",sdata_reset), ("GET VALOR BYDEF",sdata_get), ("SET VALOR BYDEF",sdata_set)])
+    The_X_Men.addX(titulo='SUB_TYPOS', padre='MenuPpal', ipadre='TYPOS PYTHON',
+                    lst_items=[("INT",sdata_int), ("FLOAT",sdata_float), ("STR",sdata_str), ("BOOL",sdata_bool)])
+    The_X_Men.addX(titulo='SUB_FECHA', padre='MenuPpal', ipadre='FECHA/HORA',
+                    lst_items=[("DATE",sdata_date), ("TIME",sdata_time)])
+    The_X_Men.addX(titulo='SUB_ESPECIALS', padre='MenuPpal', ipadre='ESPECIALS',
+                    lst_items=[("DNI",sdata_dni), ("MAIL",sdata_email), ("IP", sdata_ip)])
+    The_X_Men.addX(titulo='SUB_ITERADORES', padre='MenuPpal', ipadre='ITERADORES',
+                    lst_items=[("LIST",sdata_list), ("TUPLE",sdata_list), ("SET", sdata_list)])
+    The_X_Men.addX(titulo='SUB_MYSCELANEA', padre='MenuPpal', ipadre='MYSCELANEA',
+                    lst_items=[("RESET VALOR BY DEF",sdata_reset), ("GET VALOR BYDEF",sdata_get), ("SET VALOR BYDEF",sdata_set)])
 
-
-    # 3- COFIGURO LA GENETICA DEL INDICE___________________________________________________________________    
-    The_X_Men.config(titulo='MenuPpal', suPadre=None , indexInPadre = None )
-    The_X_Men.config(titulo='SUB_TYPOS', suPadre='MenuPpal', indexInPadre="TYPOS PYTHON" )
-    The_X_Men.config(titulo='SUB_FECHA', suPadre='MenuPpal', indexInPadre='FECHA/HORA' )
-    The_X_Men.config(titulo='SUB_ESPECIALS', suPadre='MenuPpal', indexInPadre='ESPECIALS' )
-    The_X_Men.config(titulo='SUB_ITERADORES', suPadre='MenuPpal', indexInPadre='ITERADORES' )
-    The_X_Men.config(titulo='SUB_MYSCELANEA', suPadre='MenuPpal', indexInPadre='MYSCELANEA' )
-
-    # 4- LLAMO A MYSTYCA PARA VISUALIZAR EL MENU ____________________________________________________________
-    retorno = The_X_Men.Mystyca(titulo='MenuPpal', configurado=True, execFunc=True, tipo_marcador='a', execAll=True, Loop=True , padX=50)
+    # 3- LLAMO A MYSTYCA PARA VISUALIZAR EL MENU ____________________________________________________________
+    retorno = The_X_Men.mystyca(titulo='MenuPpal',
+                                head_datapush="| - TECLADO -  ME PIDES TIPO Y YO TE LO DEVUELVO EN UN DICCIONARIO",
+                                pad_x=50)
     # XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     print(f"::: T H E   E N D  en MAIN() ::: {retorno if retorno else 'no retorno'} ")
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     os.system('cls')
     main()
