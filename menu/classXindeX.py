@@ -1,9 +1,9 @@
 import os
 import re
-from Franky import F_r_a_n_k_y
+from .Franky import F_r_a_n_k_y
 from colorama import Fore, Style, init
 # import pyfiglet                               # ■ LETRAS GRANDES.
-from Sdata import Sdata     # Clase de complemento de Over_Main para cachar datos (permite NULL, valores por defecto, validacion de tipos...) por teclado.
+from data_seg.Sdata import Sdata     # Clase de complemento de Over_Main para cachar datos (permite NULL, valores por defecto, validacion de tipos...) por teclado.
 
 """ 
     VARIABLES GLOBALES Y CONSTANTES 
@@ -1516,7 +1516,7 @@ class Over_Main(XindeX):
         ■■ IMPLEMENTA COLOR EN HEAD Y PIE... A TRAVES DE style().
 
         ■ EJEMPLO: 
-            from classIndeX.classXindeX import Over_Main      # Versión de Lanzamiento de XindeX como Demonio y Background, Modo Like, Modo Sub-Menu.
+            from menu.classXindeX import Over_Main      # Versión de Lanzamiento de XindeX como Demonio y Background, Modo Like, Modo Sub-Menu.
 
             1• The_X_Men = Over_Main()                                              ► Crea un objeto Over_Main de alf min , Sólo se ejecutan los hijos(b_mode_all=False) y se sale por <<< (b_loop=True)            
             2• The_X_Men = Over_Main(tipo_index='a', b_mode_all=True, b_loop=True ) ► Crea un objeto Over_Main de alf min , Todo se ejecuta(b_mode_all=True) y se sale por <<< (b_loop=True)            
@@ -2086,13 +2086,13 @@ class Over_Main(XindeX):
         texto = f"""        
         {Fore.BLUE}███{Style.RESET_ALL} Imports Usados {Fore.BLUE}███{Style.RESET_ALL}
 
-            from {Fore.YELLOW}classXindeX{Style.RESET_ALL} import {Fore.YELLOW}XindeX{Style.RESET_ALL} • • • • AFECTA A LAS ACCIONES::: 
+            from {Fore.YELLOW}menu.classXindeX{Style.RESET_ALL} import {Fore.YELLOW}XindeX{Style.RESET_ALL} • • • • AFECTA A LAS ACCIONES::: 
                 ► Salir({Fore.GREEN}<<<{Fore.RESET})  ► Repeat({Fore.GREEN}<{Style.RESET_ALL})  ► Show Actions({Fore.GREEN}?{Style.RESET_ALL}) ► Ayuda Actions({Fore.GREEN}??{Style.RESET_ALL})   ► Ayuda Funciones({Fore.GREEN}'help'{Style.RESET_ALL}) 
             
-            from {Fore.YELLOW}classXindeX{Style.RESET_ALL} import {Fore.YELLOW}Over_Main{Style.RESET_ALL} • • • • AFECTA A LAS ACCIONES::: 
+            from {Fore.YELLOW}menu.classXindeX{Style.RESET_ALL} import {Fore.YELLOW}Over_Main{Style.RESET_ALL} • • • • AFECTA A LAS ACCIONES::: 
                 ► {Fore.GREEN}HEAD Y PIE{Fore.RESET} ► BEGIN {Fore.GREEN}**{Fore.RESET} ► LANZAR DEMONIO {Fore.GREEN}<< >>{Fore.RESET} ► LANZA BACKGROUND {Fore.GREEN}=>{Fore.RESET} ► MODO LIKE {Fore.GREEN}={Fore.RESET}  ► FROM • • • TO  {Fore.GREEN}1-5{Fore.RESET}
             
-            from {Fore.YELLOW}Sdata{Style.RESET_ALL} import {Fore.YELLOW}Sdata{Style.RESET_ALL}                 
+            from {Fore.YELLOW}data_seg.Sdata{Style.RESET_ALL} import {Fore.YELLOW}Sdata{Style.RESET_ALL}                 
                 ■ AYUDA PARA EL OVER-MAIN PARA PEDIR DATOS SEGUROS AL USUARIO Y ESTABLECER LAS LETRAS GRANDES Y EN COLOR.
         
         {Fore.BLUE}██████{Fore.RESET} Clase XINDEX {Fore.BLUE}██████████████████████████████████████████████████████████████████████████████████████████{Fore.RESET}

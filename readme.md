@@ -5,8 +5,15 @@
 ### TAMBIEN PUEDES DEFINIR SI ADMITES NULOS O NO ADMITES VALOR NULO.
 
 ## EMPEZAR:
-- Ejecutar el archivo over_main_TeclaData.py  para ver el indice de todo lo que puede hacer Sdata ... y contiene Información adicional.
-- No tiene requirements pq no usa dependencias externas.
+- Instalar las dependencias con `python -m pip install -r requirements.txt`.
+- Ejecutar `python -m menu.over_main_TeclaData` para ver el indice de todo lo que puede hacer Sdata ... y contiene Información adicional.
+- También se puede ejecutar directamente con `python menu/over_main_TeclaData.py`.
+
+Importar la clase principal con:
+
+```python
+from data_seg.Sdata import Sdata
+```
 
 
 ## EJEMPLOS DE USO:

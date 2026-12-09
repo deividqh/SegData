@@ -1,7 +1,13 @@
 import os
 import multiprocessing
-from classXindeX import Over_Main
-from Sdata import Sdata
+import sys
+
+# ■ PERMITE EJECUTAR ESTE ARCHIVO DIRECTAMENTE O COMO MÓDULO DEL PAQUETE.
+if __package__ in (None, ''):
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from menu.classXindeX import Over_Main
+from data_seg.Sdata import Sdata
 from datetime import date 
 from datetime import time 
 

@@ -4,7 +4,7 @@ Este módulo se ocupa únicamente de hablar con el usuario por consola.
 La validación y la transformación de los datos siguen perteneciendo a Sdata.
 """
 
-from Sdata import PETICION_ABORTADA, SIN_VALOR_POR_DEFECTO, Sdata
+from .Sdata import PETICION_ABORTADA, SIN_VALOR_POR_DEFECTO, Sdata
 
 
 def pedir_dato(key_dict:str, tipo=str, msg_entrada='Intro... ',
@@ -17,11 +17,12 @@ def pedir_dato(key_dict:str, tipo=str, msg_entrada='Intro... ',
     nombre_tipo = _nombre_tipo(tipo_normalizado)
     es_obligatorio = obligatorio if obligatorio is not None else not permite_nulo
     mensaje_nulo = 'NOT NULL' if es_obligatorio else 'NULL'
-    aviso_cancelar = ' - [ <<< PARA CANCELAR ]' if es_obligatorio else ''
+    aviso_cancelar = '[ <<< ABORT ]' if es_obligatorio else ''
 
     while True:
         entrada = input(
-            f'K[ {key_dict} ] - {mensaje}{aviso_cancelar}  - '
+            # f'K[ {key_dict} ] {aviso_cancelar} ■ {mensaje}  - '
+            f'{aviso_cancelar} └■■ {mensaje}  - '
             f'( {nombre_tipo} - {mensaje_nulo} )..... '
         )
 

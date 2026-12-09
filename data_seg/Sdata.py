@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date     # fecha
 from datetime import time               # hora
 
-from sdata_validators import (
+from .sdata_validators import (
     convertir_decimal,
     convertir_dni,
     convertir_email,
@@ -344,7 +344,7 @@ class Sdata():
             return None
         
         # ■ LA CONSOLA PIDE EL DATO. SDATA SOLO CONSERVA ESTA FACHADA POR COMPATIBILIDAD.
-        from sdata_console import pedir_dato
+        from .sdata_console import pedir_dato
 
         valor = pedir_dato(
             key_dict=key_dict,
@@ -391,20 +391,20 @@ class Sdata():
     @staticmethod
     def big_text(texto:str, color='WHITE'):
         """Fachada compatible para el texto grande de terminal."""
-        from terminal_utils import big_text
+        from .terminal_utils import big_text
         return big_text(texto=texto, color=color)
 
     @staticmethod
     def obtener_tamaño_terminal():
         """Fachada compatible para consultar el tamaño de terminal."""
-        from terminal_utils import obtener_tamaño_terminal
+        from .terminal_utils import obtener_tamaño_terminal
         return obtener_tamaño_terminal()
 
     # NO USADA
     @staticmethod
     def imprimir_con_pausa(texto, lineas_por_pausa=None):
         """Fachada compatible para imprimir texto por bloques."""
-        from terminal_utils import imprimir_con_pausa
+        from .terminal_utils import imprimir_con_pausa
         return imprimir_con_pausa(texto, lineas_por_pausa)
 
 class StringTo():
