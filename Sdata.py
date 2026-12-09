@@ -1,17 +1,62 @@
 
-import re       # patrones
-from datetime import date, datetime     # fecha
+from dataclasses import dataclass
+from datetime import date     # fecha
 from datetime import time               # hora
-import shutil   # para obtener el tamaño de la terminal
-import pyfiglet                               # ■ LETRAS GRANDES.
-from colorama import Fore, Back, Style, init  # ■ COLORAMA PARA COLORES EN TERMINAL....por si se quiere usar colores para 'ayudas'
+
+from sdata_validators import (
+    convertir_decimal,
+    convertir_dni,
+    convertir_email,
+    convertir_entero,
+    convertir_fecha,
+    convertir_hora,
+    convertir_ipv4,
+    convertir_matriz,
+    formatear_fecha,
+    formatear_hora,
+    identidad,
+    partir_dni,
+    partir_email,
+    partir_ipv4,
+    separar_lista,
+    validar_caracter,
+    validar_caracter_palabra,
+    validar_dni,
+    validar_frase,
+    validar_texto,
+)
+
+
+# ■ DISTINGUE "NO SE HA DEFINIDO DEFAULT" DE "EL DEFAULT ES NONE".
+SIN_VALOR_POR_DEFECTO = object()
+
+# ■ DISTINGUE UNA CANCELACIÓN DE UN VALOR OPCIONAL NONE.
+PETICION_ABORTADA = object()
+
+
+@dataclass(frozen=True)
+class ResultadoValidacion:
+    """Resultado común para todas las validaciones de Sdata."""
+
+    valido: bool
+    valor: object = None
+    error: str = ''
+
+
+@dataclass(frozen=True)
+class ResultadoDatos:
+    """Resultado de validar varios campos mediante un esquema."""
+
+    valido: bool
+    datos: dict
+    errores: dict
 
 
 class Sdata():
     """ >>> CLASE ESTÁTICA ENTRA UNA KEY STR Y DEVUELVE UN DICCIONARIO CON VALUE LA ENTRADA X TECLADO 
     CON EL TIPO CORRECTO O VALOR POR DEFECTO O NULO (DEPENDIENDO DE LA CONFIGURACION).
 
-    LOS TIPOS DE DATOS PUEDEN SER: str, int, float, bool, date, time, 'IP', 'DNI', 'EMAIL', 'BETWEEN', list, set, tuple.
+    LOS TIPOS DE DATOS PUEDEN SER: str, int, float, bool, date, time, 'IP', 'DNI', 'EMAIL', 'BETWEEN', 'MATRIX', list, set, tuple.
 
     EL DICCIONARIO SE PUEDE IR AUTO-INCREMETANDO... INTRODUCIENDO DICC COMO PARAMETRO OPCIONAL DE UN DICCIONARIO QUE EXISTA.
 
@@ -23,26 +68,22 @@ class Sdata():
     
     """
     
-    # ■■■ Es un diccionario cuyo valor es una función lambda(func de una linea) que llama a una funciónn de la clase estática StringTo.
-    #   ■ ■ Ejemplo de uso:   
-    #       1• dato_tipado = Sdata.TIPOS_VALIDOS[<class int>](5)    ► Devuelve el int 5
-    #       2• dato_tipado = Sdata.TIPOS_VALIDOS[<class int>]('A')  ► Devuelve None 
-    #       3• dato_tipado = Sdata.TIPOS_VALIDOS[<class int>]('')   ► Devuelve None 
-
+    # ■ CADA TIPO APUNTA A UNA FUNCIÓN CON NOMBRE, FÁCIL DE PROBAR Y MANTENER.
     TIPOS_VALIDOS = {
-        int: lambda v: StringTo.esInt(v) if StringTo.esInt(v) is not False else None,
-        float: lambda v: StringTo.esFloat(v) if StringTo.esFloat(v) != False else None,
-        str: lambda v: v  ,
-        bool: lambda v: v ,  # SOLO DEVUELVE VALOR, VALIDACION FUERA
-        list: lambda v: v ,  # SOLO DEVUELVE VALOR, VALIDACION FUERA
-        set: lambda v: v  ,  # SOLO DEVUELVE VALOR, VALIDACION FUERA
-        tuple: lambda v: v ,  # SOLO DEVUELVE VALOR, VALIDACION FUERA
-        date: lambda v: datetime.strptime(v, "%d/%m/%Y").date() if StringTo.esDate(v) else None,
-        time: lambda v: datetime.strptime(v, "%H:%M").time() if re.match(r"^(2[0-3]|[01]?\d):([0-5]\d)$", v) else None,
-        "DNI": lambda v: v if StringTo.esDNI(v) else None,
-        "Email": lambda v: v if StringTo.esMail(v) else None,
-        "IP": lambda v: v if StringTo.esIPValida(v) else None,
-        "BETWEEN": lambda v: v  # SOLO DEVUELVE VALOR, VALIDACION FUERA
+        int: convertir_entero,
+        float: convertir_decimal,
+        str: identidad,
+        bool: identidad,       # VALIDACIÓN ESPECÍFICA EN validar_dato().
+        list: identidad,       # CONVERSIÓN ESPECÍFICA EN validar_dato().
+        set: identidad,
+        tuple: identidad,
+        date: convertir_fecha,
+        time: convertir_hora,
+        "DNI": convertir_dni,
+        "EMAIL": convertir_email,
+        "IP": convertir_ipv4,
+        "BETWEEN": identidad,  # VALIDACIÓN ESPECÍFICA EN validar_dato().
+        "MATRIX": convertir_matriz
     }
     VALORES_POR_DEFECTO = {
         int: 0,
@@ -54,10 +95,11 @@ class Sdata():
         tuple: None,
         date: date(1900, 1, 1),
         time: time(0, 0),
-        "DNI": "00000000X",
-        "Email": "unknown@mail.com",
+        "DNI": "00000000T",
+        "EMAIL": "unknown@mail.com",
         "IP": "0.0.0.0",
-        "BETWEEN": None 
+        "BETWEEN": None,
+        "MATRIX": None
     }
     LISTA_VERDADEROS = ['v', 'verdad' , 'verdadero', 't' , 'true','y', 'yes', 'si', 's' ]
     LISTA_FALSOS = ['f' , 'false', 'no' , 'n' , 'falso']
@@ -74,6 +116,7 @@ class Sdata():
         ■ EJEMPLO:  Sdata.get_valor_bydef(tipo=int)
         ■ SALIDA:   el valor asignado al tipo del diccionario VALORES_POR_DEFECTO o None si no encuentra el tipo.
         """
+        tipo = Sdata.__normalizar_tipo(tipo)
         return Sdata.VALORES_POR_DEFECTO.get(tipo, None)
 
     @staticmethod
@@ -83,12 +126,12 @@ class Sdata():
         ■ SALIDA:   None si Error y True si OK.
         """
         try:
+            tipo = Sdata.__normalizar_tipo(tipo)
             Sdata.VALORES_POR_DEFECTO[tipo] = valor
         except Exception as e:
             print(e)
             return None
-        finally:
-            return True
+        return True
 
     @staticmethod
     def reset_valores_bydef():
@@ -105,11 +148,162 @@ class Sdata():
             tuple: None,
             date: date(1900, 1, 1),
             time: time(0, 0),
-            "DNI": "00000000X",
+            "DNI": "00000000T",
             "EMAIL": "unknown@mail.com",
             "IP": "0.0.0.0",
-            "BETWEEN": None
+            "BETWEEN": None,
+            "MATRIX": None
         }
+
+    @staticmethod
+    def validar_dato(valor, tipo=str, permite_nulo:bool=False, valores_between=None,
+                     obligatorio:bool=None, valor_por_defecto=SIN_VALOR_POR_DEFECTO):
+        """Valida y transforma un valor sin pedir datos ni modificar diccionarios.
+
+        [valor]: dato recibido desde cualquier aplicación.
+        [tipo]: tipo Python o tipo especial registrado en TIPOS_VALIDOS.
+        [permite_nulo]: si es True, una entrada vacía usa el valor por defecto.
+        [valores_between]: valores admitidos cuando el tipo es BETWEEN.
+        [obligatorio]: True rechaza el vacío. False permite un valor opcional.
+        [valor_por_defecto]: valor usado cuando el campo opcional está vacío.
+
+        Si obligatorio es None se conserva el comportamiento de permite_nulo.
+        """
+        tipo = Sdata.__normalizar_tipo(tipo)
+
+        if tipo not in Sdata.TIPOS_VALIDOS:
+            return ResultadoValidacion(False, error=f'Tipo no admitido: {tipo}')
+
+        # ■ LAS ENTRADAS DE TEXTO SE LIMPIAN IGUAL QUE EN LA VERSIÓN DE CONSOLA.
+        valor_limpio = valor.strip() if isinstance(valor, str) else valor
+        entrada_vacia = valor_limpio is None or valor_limpio == ''
+
+        if entrada_vacia:
+            # ■ MODO ANTIGUO: PERMITE_NULO USA EL DEFAULT REGISTRADO DEL TIPO.
+            if obligatorio is None:
+                if permite_nulo:
+                    return ResultadoValidacion(True, Sdata.get_valor_bydef(tipo))
+                return ResultadoValidacion(False, error='El dato es obligatorio')
+
+            if obligatorio:
+                return ResultadoValidacion(False, error='El dato es obligatorio')
+
+            # ■ CAMPO OPCIONAL SIN DEFAULT: NONE ES UN RESULTADO VÁLIDO.
+            if valor_por_defecto is SIN_VALOR_POR_DEFECTO:
+                return ResultadoValidacion(True, None)
+
+            # ■ NONE Y CADENA VACÍA TAMBIÉN PUEDEN SER DEFAULTS EXPLÍCITOS.
+            if valor_por_defecto is None or valor_por_defecto == '':
+                return ResultadoValidacion(True, valor_por_defecto)
+
+            # ■ UN DEFAULT NO VACÍO PASA POR LA MISMA CONVERSIÓN QUE CUALQUIER DATO.
+            return Sdata.validar_dato(
+                valor=valor_por_defecto,
+                tipo=tipo,
+                valores_between=valores_between,
+                obligatorio=True
+            )
+
+        try:
+            if tipo is bool:
+                valor_tipado = Sdata.__tratarBoolano(valor_limpio)
+                if valor_tipado is None:
+                    return ResultadoValidacion(False, error='El valor no es un booleano válido')
+                return ResultadoValidacion(True, valor_tipado)
+
+            if tipo in (list, tuple, set):
+                if isinstance(valor_limpio, str):
+                    elementos = separar_lista(valor_limpio)
+                elif isinstance(valor_limpio, (list, tuple, set)):
+                    elementos = list(valor_limpio)
+                else:
+                    elementos = None
+
+                if not elementos:
+                    return ResultadoValidacion(False, error='La colección no contiene valores')
+                return ResultadoValidacion(True, tipo(elementos))
+
+            if tipo == 'BETWEEN':
+                return Sdata.__validar_between(valor_limpio, valores_between)
+
+            # ■ TIPOS SIMPLES Y TIPOS ESPECIALES: INT, FLOAT, DATE, TIME, DNI, EMAIL E IP.
+            valor_tipado = Sdata.TIPOS_VALIDOS[tipo](valor_limpio)
+            if valor_tipado is None:
+                return ResultadoValidacion(False, error=f'El valor no es válido para {Sdata.__nombre_tipo(tipo)}')
+            return ResultadoValidacion(True, valor_tipado)
+        except (TypeError, ValueError):
+            return ResultadoValidacion(False, error=f'El valor no es válido para {Sdata.__nombre_tipo(tipo)}')
+
+    @staticmethod
+    def validar_datos(datos:dict, esquema:dict):
+        """Valida un diccionario completo siguiendo las reglas de un esquema.
+
+        Cada regla puede contener: tipo, obligatorio, valor_por_defecto y
+        valores_between. Los campos de datos que no estén en el esquema se ignoran.
+        """
+        if not isinstance(datos, dict):
+            raise TypeError('Los datos deben ser un diccionario')
+        if not isinstance(esquema, dict):
+            raise TypeError('El esquema debe ser un diccionario')
+
+        datos_validados = {}
+        errores = {}
+
+        for campo, regla in esquema.items():
+            if not isinstance(regla, dict):
+                raise TypeError(f'La regla del campo {campo} debe ser un diccionario')
+
+            resultado = Sdata.validar_dato(
+                valor=datos.get(campo),
+                tipo=regla.get('tipo', str),
+                valores_between=regla.get('valores_between'),
+                obligatorio=regla.get('obligatorio', True),
+                valor_por_defecto=regla.get(
+                    'valor_por_defecto',
+                    SIN_VALOR_POR_DEFECTO
+                )
+            )
+
+            if resultado.valido:
+                datos_validados[campo] = resultado.valor
+            else:
+                errores[campo] = resultado.error
+
+        return ResultadoDatos(
+            valido=not errores,
+            datos=datos_validados,
+            errores=errores
+        )
+
+    @staticmethod
+    def __normalizar_tipo(tipo):
+        """Normaliza los tipos especiales para aceptar mayúsculas y minúsculas."""
+        return tipo.strip().upper() if isinstance(tipo, str) else tipo
+
+    @staticmethod
+    def __nombre_tipo(tipo):
+        """Devuelve un nombre sencillo para los mensajes de validación."""
+        return tipo.__name__.upper() if isinstance(tipo, type) else str(tipo)
+
+    @staticmethod
+    def __validar_between(valor, valores_between):
+        """Comprueba que el valor esté dentro de las opciones permitidas."""
+        if isinstance(valores_between, str):
+            opciones = separar_lista(valores_between)
+        elif isinstance(valores_between, (list, tuple, set)):
+            opciones = list(valores_between)
+        else:
+            opciones = None
+
+        if not opciones:
+            return ResultadoValidacion(False, error='No se han definido opciones permitidas')
+
+        valor_comparable = str(valor).strip().upper()
+        for opcion in opciones:
+            if str(opcion).strip().upper() == valor_comparable:
+                return ResultadoValidacion(True, opcion)
+
+        return ResultadoValidacion(False, error='El valor no está entre las opciones permitidas')
 
     # *******************************************
     # OBLIGA A INTRODUCIR EL DATO CORRECTO.
@@ -117,7 +311,9 @@ class Sdata():
     # Funcion Que hace Tipado del diccionario JUSTO DESPUÉS DE INTRODUCIR LOS DATOS.
     # *******************************************
     @staticmethod
-    def get_data(key_dict:str, dicc:dict = None, tipo = str, msg_entrada:str='Intro... ', permite_nulo:bool=False , valores_between:list=None ):
+    def get_data(key_dict:str, dicc:dict=None, tipo=str, msg_entrada='Intro... ',
+                 permite_nulo:bool=False, valores_between:list=None,
+                 obligatorio:bool=None, valor_por_defecto=SIN_VALOR_POR_DEFECTO):
         """ 
         ■ Convierte una key de entrada en un diccionario (key): Intro by Teclado
 
@@ -143,20 +339,27 @@ class Sdata():
                {'A': 9, 'B': 2} ► Salida de un diccionario creado con las key 'A' y 'B' y valores respectivos 9(tipo int) y 2(tipo int)
         """        
         # VALIDA QUE EL TIPO ESTÉ REGISTRADO
-        if not tipo in Sdata.TIPOS_VALIDOS: 
-            if isinstance(tipo, str):
-                if not tipo.upper() in Sdata.TIPOS_VALIDOS:
-                    return None
-            else:
-                return None                   
+        tipo = Sdata.__normalizar_tipo(tipo)
+        if tipo not in Sdata.TIPOS_VALIDOS:
+            return None
         
-        # Diccionario de parametros         
-        options = { 'msg_entrada':msg_entrada , 'permite_nulo': permite_nulo  } 
+        # ■ LA CONSOLA PIDE EL DATO. SDATA SOLO CONSERVA ESTA FACHADA POR COMPATIBILIDAD.
+        from sdata_console import pedir_dato
 
-        # DICCIONARIO QUE SE CREA CON LOS PARAMETROS PASADOS. LUEGO TIENE QUE PASAR POR DICC PARA EL RETORNO FINAL        
-        dictRetorno = {
-            key_dict:Sdata.__introByTcld(key_dict = key_dict, tipo = tipo , options = options, valores_between = valores_between )
-        }
+        valor = pedir_dato(
+            key_dict=key_dict,
+            tipo=tipo,
+            msg_entrada=msg_entrada,
+            permite_nulo=permite_nulo,
+            valores_between=valores_between,
+            obligatorio=obligatorio,
+            valor_por_defecto=valor_por_defecto
+        )
+
+        if valor is PETICION_ABORTADA:
+            return None
+
+        dictRetorno = {key_dict:valor}
 
         # ADD LA CLAVE AL DICCIONARIO PASADO COMO ARGUMENTO.
         if dictRetorno and dicc and key_dict not in dicc.keys() :
@@ -164,181 +367,6 @@ class Sdata():
             return dicc
         else:
             return dictRetorno if dictRetorno else None
-
-    # ********************
-    # ********************
-    @staticmethod
-    def __introByTcld(key_dict, tipo, options=None, valores_between:list=None):
-        """ 
-        ■ From lista de str To Dict(k)valorLista1 (v)Intro Teclado. Permite elegir Nulo/noNulo y crecer
-        K[ F ] - INTRODUCE FILA FROM   - ( INT - NULL )..... 1 ►  •key 'F' •tipo (int) •Permite Nulo(NULL) 
-        
-        [key_dict](str): key del dicc creado por el USER     ► 'C'
-        [tipo](list)                                         ► <class 'str'>
-        [options](dict) ► {'msg_entrada': 'INTRODUCE CELDA ( pejem: M:8 ) Xa Posicionar la MATRIZ', 'permite_nulo': True}
-        [valores_between](list)
-
-        ► CALLED: self.get_data(): 
-        ■ EJEMPLO:
-            dictRetorno = { key_dict:Sdata.__introByTcld(key_dict = key_dict, tipo = tipo , options = options, valores_between = valores_between ) }
-
-        ■ SALIDA:   Depende de las condiciones(permite Nulo) tiene una salida u otra. Ejemplos de salidas...
-                    Lo que Hace esta funcion 
-            1• 'B:4' ►(str)  
-            2• 9 ►(int)  
-            3• True ►(bool)  
-            4• None ►(byDef)  
-            5• 7.44 ►(float)
-            •••• 
-        """
-        ENTRADA_NULL = ''
-        # EL DICT OPTIONS SE TIENE QUE DEFINIR ASÍ: Si tiene datos, se asignan , si no tiene datos se asigna diccionario vacio {}
-        options = options or {}
-        
-        # RECOGE LOS DATOS DEL DICCIONARIO DE ENTRADA OPTIONS
-        permite_nulo = options.get('permite_nulo', False)  
-        msg_entrada  = options.get('msg_entrada', False)  
-        
-        # KEY DEL DICCIONARIO A CREAR ... INFO DEL MENSAJE INPUT
-        
-        pass
-        
-        # .... INFORMACION DEL TIPO EN STR
-        if isinstance(tipo, type): 
-            str_tipo = tipo.__name__.upper()
-        elif isinstance(tipo, str):
-            str_tipo = tipo
-        elif isinstance(tipo, date): 
-            str_tipo = 'DATE'
-        elif isinstance(tipo, time):
-            str_tipo = 'TIME'
-        else:  # Si es una instancia de otro tipo, devolvemos su tipo
-            str_tipo = type(tipo).__name__.upper()
-        
-        # EL TIPO CONDICIONA msg_entrada EN CASO DE SER BETWEEN
-        if tipo == 'BETWEEN' :
-            str_entrada = f'Elige Entre: [ {msg_entrada} ]'
-        else:
-            str_entrada = msg_entrada
-
-        # .... INFO PERMITE NULL EN STR
-        if permite_nulo == True:
-            msg_nulo = 'NULL'
-        else:
-            msg_nulo = 'NOT NULL'
-        pass
-        
-        # ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-        # PIDO DATOS POR TECLADO
-        while True:
-            entrada = input(f'K[ {key_dict} ] - {str_entrada}  - ( {str_tipo} - {msg_nulo} )..... ')
-
-            entrada = entrada.strip()
-            try:
-                if entrada == ENTRADA_NULL and permite_nulo == True:
-                    """ ■ RETORNA ESTE VALOR PARA QUE SE TRATE EL ■■■ VALOR POR DEFECTO 
-                    """
-                    entrada = Sdata.get_valor_bydef(tipo=tipo)
-                    break
-                
-                elif entrada == ENTRADA_NULL and not permite_nulo:
-                    """ ■ REPITE, NO ADMITE NULO 
-                    """
-                    continue
-
-                elif entrada != ENTRADA_NULL:                
-                    """ ■ ENTRA DATO ... Se hace CASTING al tipo recogido 
-                    """
-                    try:
-                        if tipo is bool:
-                            """ ■ BOOL PUEDE SER MUCHAS COSAS... 
-                            """
-                            entrada = Sdata.__tratarBoolano(entrada)
-                            if entrada == None:
-                                continue
-
-                        elif tipo is list or tipo is tuple or tipo is set:
-                            """ ■ ENTRA UNA CADENA Y TIENE QUE SALIR UNA LISTA. 
-                            """
-                            entrada = StringTo.cadena_to_lista(cadena=entrada)
-                            if not entrada: 
-                                continue
-                            else:
-                                entrada = tipo(entrada)
-
-                        elif str(tipo).upper() == 'BETWEEN':
-                            """ ■ ENTRA BETWEEN. HAY VARIAS POSIBILIDADES.
-                            [valores_between](list, str): una lista de valores o un string que son una lista de valores separados por comas.
-                                No es obligatorio. Si no entra, Buscamos la lista de valores en msg_entrada
-                            """
-                            if valores_between:
-                                if isinstance(valores_between, str):
-                                    """ >>> ENTRA COMO UNA CADENA ... vemos si tiene items separados por comas Y LO DEJAMOS COMO UNA LISTA
-                                    """
-                                    lst_between = StringTo.cadena_to_lista(cadena=valores_between if valores_between else msg_entrada)
-
-                                    # CONVIERTE LOS ELEMENTOS A STRING
-                                    lst_between = [str(item_between) for item_between in lst_between]
-                                    
-                                    # COMPARA:
-                                    if not entrada in lst_between:
-                                        continue
-
-                                elif isinstance(valores_between, list):
-                                    """ >>> ENTRA COMO UNA LISTA .... LO IDEAL
-                                    """
-                                    may_entrada = entrada.upper()
-                                    msg_between = [str(item).upper() for item in valores_between]
-                                    if not may_entrada in msg_between:
-                                        continue
-                                    else: 
-                                        # COMPARO LOS VALORES EN MAYUSCULAS CON EL ITEM DE ENTRADA EN MAYUSCULAS Y PASO EL VALOR BETWEEN(TYPO)
-                                        for valor in valores_between:    
-                                            if str(valor).upper() == may_entrada:
-                                                entrada = valor
-                                                break
-
-                            elif not valores_between and msg_entrada:
-                                """ >>> NO TIENES VALOR_BETWEEN, VAMOS A PROBAR CON MSG_ENTRADA, PERO NO DEBERÍA SER ASÍ. """
-                                if isinstance(msg_entrada, str):
-                                    lst_between = StringTo.cadena_to_lista(cadena=msg_entrada)                                    
-                                    # CONVIERTE LOS ELEMENTOS A STRING
-                                    lst_between = [str(item_between) for item_between in lst_between]
-                                    # COMPARA:
-                                    if not entrada in lst_between:
-                                        continue
-
-                                elif isinstance(msg_entrada, list):
-                                    # ENTRA COMO UNA LISTA
-                                    may_entrada = entrada.upper()
-                                    msg_entrada = [str(item).upper() for item in msg_entrada]
-                                    if not may_entrada in msg_entrada:
-                                        continue
-                                    else: 
-                                        for item in msg_entrada:
-                                            if item == may_entrada:
-                                                entrada = item
-                                                break
-                            else:
-                                continue
-                        else:
-                            """ ■ DATE, TIME, IP, DNI, EMAIL, ... 
-                            """
-                            entrada = Sdata.TIPOS_VALIDOS[tipo](entrada)    # FORMA DE LLAMAR A LA FUNCION DEL DICCIONARIO DE CLASE.
-                            if entrada == None and permite_nulo == False:
-                                continue
-                            elif entrada == None and permite_nulo == True:
-                                entrada = Sdata.get_valor_bydef(tipo=tipo)
-                            pass  
-                    except Exception as e:
-                        print(f'{e}')
-                        continue
-                    else:
-                        break
-            except Exception as e:
-                print(f'ERROR: {e}')
-                return None
-        return entrada
 
     @staticmethod
     def __tratarBoolano(entrada_bool:str):
@@ -349,6 +377,9 @@ class Sdata():
         ■ EJEMPLO:  entrada = Sdata.__tratarBoolano(entrada)
         ■ SALIDA: 1• True ► si el usuario introduce un forma-verdadero , 2• False ► si el usuario introduce un forma-falso , 3• None ► No es una forma-bool.
         """
+        if isinstance(entrada_bool, bool):
+            return entrada_bool
+
         entrada_bool=str(entrada_bool).strip().lower()
         if entrada_bool in Sdata.LISTA_VERDADEROS:
             return True
@@ -358,60 +389,26 @@ class Sdata():
             return None
 
     @staticmethod
-    def big_text(texto: str, color: str = Fore.WHITE):
-        """ 
-        ■ Pone un texto en letra grande pyfiglet con un color. siempre con la fuente small... de momento 
-        ■ EJEMPLO:
-            print(big_text(texto='Hola', color=Fore.YELLOW))
-        """
-        try:            
-            ancho_terminal = Sdata.__obtener_ancho_ajustado()
-            big = pyfiglet.figlet_format(f'{texto}', font="small", width=ancho_terminal)  # Ajusta el font y width aquí.
-            big_color = f'{color}{big}{Fore.RESET}' if color else big
-        except Exception as e:
-            return ''
-        finally:
-            return big_color
+    def big_text(texto:str, color='WHITE'):
+        """Fachada compatible para el texto grande de terminal."""
+        from terminal_utils import big_text
+        return big_text(texto=texto, color=color)
 
     @staticmethod
     def obtener_tamaño_terminal():
-        """ ■ IA. 
-        A traves de la librería shutil obtenemos las filas y columnas del terminal.
-        """ 
-        columnas, filas = shutil.get_terminal_size()
-        return columnas, filas
-    
-    @staticmethod
-    def __obtener_ancho_ajustado(margen=10):
-        """Obtiene el ancho de la terminal con un margen de seguridad."""
-        columnas, _ = shutil.get_terminal_size()
-        return max(20, columnas - margen)  # Evita valores muy pequeños
+        """Fachada compatible para consultar el tamaño de terminal."""
+        from terminal_utils import obtener_tamaño_terminal
+        return obtener_tamaño_terminal()
 
     # NO USADA
     @staticmethod
     def imprimir_con_pausa(texto, lineas_por_pausa=None):
-        """
-        Imprime texto en la terminal y pausa si el contenido es más grande que la terminal.... IA
-        [texto] (str): Texto a imprimir.
-        [lineas_por_pausa] (int, opcional): Número de líneas a imprimir antes de pausar. Si es None, se usa el tamaño de la terminal.
-        EJEMPLO:
-            OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
-        """
-        _ , filas_terminal = shutil.get_terminal_size()
-        lineas = texto.split('\n')  # Divide el texto en líneas
-        
-        if lineas_por_pausa is None:
-            lineas_por_pausa = filas_terminal - 1  # Deja espacio para el mensaje "Presiona una tecla..."
-
-        for i, linea in enumerate(lineas, 1):
-            print(linea)
-            
-            # Pausa si se alcanza el límite de líneas o si el texto es más grande que la terminal
-            if i % lineas_por_pausa == 0 or len(lineas) > filas_terminal:
-                input("\n--- Presiona Enter para continuar ---\n")
+        """Fachada compatible para imprimir texto por bloques."""
+        from terminal_utils import imprimir_con_pausa
+        return imprimir_con_pausa(texto, lineas_por_pausa)
 
 class StringTo():
-    """ 
+    r""" 
     Clase Estática que usa expresiones regulares para validar patrones:
     Tb es convertidor de tipo int, float, str, date(aun no).
     Tb tiene funciones utiles con listas y diccionarios.
@@ -445,24 +442,12 @@ class StringTo():
         Retorno: El numero de dni , la letra del dni
         None si no es formato valido.
         """
-        pattern = r"^(\d{8})[-.\s]?([a-zA-Z])$"
-        
-        match = re.match(pattern, dni)
-        if match:
-            number = match.group(1)
-            letter = match.group(2)
-            return number, letter
-        else:
-            return None, None
+        return partir_dni(dni)
     
     @staticmethod
     def esDNI(dni):
         """ Devuelve True o False si se introduce un DNI valido o Invalido. """
-        numero, letra = StringTo.partirDNI(dni) 
-        if numero == None or letra == None: 
-            return False
-        else:
-            return True
+        return validar_dni(dni)
 
     @staticmethod
     def partirIP(ip):
@@ -471,20 +456,7 @@ class StringTo():
         Args: [ip]: Una ip
         Return: return grupo_1, grupo_2, grupo_3, grupo_4 
         """
-        try:
-            regIp = r'^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$'
-            if infoSocket.esIPValida():
-                match = re.match(regIp, ip)
-                if match:
-                    grupo_1 = match.group(1)
-                    grupo_2 = match.group(2)
-                    grupo_3 = match.group(3)
-                    grupo_4 = match.group(4)            
-                    return grupo_1,grupo_2, grupo_3, grupo_4
-                else:
-                    return None
-        except Exception as e:
-            return None
+        return partir_ipv4(ip)
 
     @staticmethod
     def esIPValida(ip='127.0.0.1'):
@@ -493,28 +465,14 @@ class StringTo():
         Retorno: True si ip buena
         False si ip mala.
         """
-        try:
-            regIp = r'^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$'
-            if re.search(regIp, ip):
-                return True
-            else:
-                return False
-        except Exception as e:
-            return None
+        return convertir_ipv4(ip) is not None
     @staticmethod
     def esMail(cad):
         """  
         Valida mail. Puede haber otras expresiones regulares mas adecuadas pero esta vale.
         cadena de caracteres @ cadena de caracteres
         """
-        try:
-            cad=cad.strip()
-            patron = r'^(\w+)@(\w+)$'    
-            palabra=re.match(patron, cad)
-        
-            return palabra.group(1), palabra.group(2)
-        except Exception as e:
-            return None
+        return partir_email(cad)
 
     @staticmethod
     def esDate(cadena, formato_entrada="%d/%m/%Y", formato_salida="%d/%m/%Y"):
@@ -525,11 +483,7 @@ class StringTo():
         Returns:
             str | None: La fecha en el formato deseado si es válida, o None si no es válida. 
         """   
-        try:
-            fecha = datetime.strptime(cadena, formato_entrada)
-            return fecha.strftime(formato_salida)
-        except ValueError:
-            return False
+        return formatear_fecha(cadena, formato_entrada, formato_salida)
     
     @staticmethod
     def esHora(cadena, formato_entrada="%H:%M:%S", formato_salida="%H:%M:%S"):
@@ -540,11 +494,7 @@ class StringTo():
         Returns:
             str | None: La hora en el formato deseado si es válida, o None si no es válida. 
         """   
-        try:
-            hora = datetime.strptime(cadena, formato_entrada)
-            return hora.strftime(formato_salida)
-        except ValueError:
-            return False
+        return formatear_hora(cadena, formato_entrada, formato_salida)
 
     @staticmethod
     def esInt(strNum):
@@ -555,12 +505,8 @@ class StringTo():
         """
         # .... Se lee: en toda la cadena [ From Ini(^); to Fin ($) ]
         #              Buscamos:  guion(-) opcional(?) y/o  0-9(\d)   ,  n veces(+)(solo el digito) 
-        patronInt=r'^-?\d+$'
-        num = re.match(patronInt, str(strNum))        
-        if num:
-            return int(strNum) 
-        else:
-            return False
+        numero = convertir_entero(strNum)
+        return numero if numero is not None else False
 
         # return (int(num) if num else False)
     # _______________________________
@@ -579,23 +525,14 @@ class StringTo():
         Return: (True/False)
                 None, si texto==''
         """                
-        if not isinstance(texto, str):  return False
-        texto=texto.strip()
-        if texto=='': return None
-        # patron=r'^[\da-zA-Z_.\s]+$'
-        patron=r'^[a-zA-Z0-9\s._-]+$'
-        if re.search(patron, texto):
-            return True
-        else:
-            return False
+        return validar_frase(texto)
     
     @staticmethod
     def es_char(sting):
         """>>> Valida un solo caracter imprimible 
         [sting] (str): El caracter a validar.
         """
-        patron = r'^[\w!@#$%^&*()\-_=+{}\[\]:;"\'<>,.?/|\\~`\s]$'
-        return True if re.search(patron, sting) else False
+        return validar_caracter(sting)
 
     @staticmethod
     def es_n_char(sting):
@@ -604,20 +541,18 @@ class StringTo():
         Retorno:
             bool: True si es válida, False en caso contrario.
         """
-        patron = r'^[\w!@#$%^&*()\-_=+{}\[\]:;"\'<>,.?/|\\~`\s]+$'
-        return bool(re.fullmatch(patron, sting))
+        return validar_texto(sting)
 
     @staticmethod
     def es_palabra(sting):
         """ 
         Letras may y min digitos _ 
         """
-        patron= r'^\w$'
-        return True if re.search(patron, sting) else False
+        return validar_caracter_palabra(sting)
     
     @staticmethod
     def esFloat(cadena):
-        """ 
+        r""" 
         Def: valida si se pasa un float
         ^[+-]?: Opcionalmente permite un signo + o - al inicio.
         \d*\.\d+: Opcionalmente dígitos antes del punto, pero al menos uno después del punto (ej. .5 o 0.123)
@@ -630,34 +565,15 @@ class StringTo():
 
                 
         """
-        patron = r"^[+-]?(\d*\.\d+|\d+\.\d*|\d+)$"
-        num = re.match(patron, cadena)
-        return float(cadena) if num else False
+        numero = convertir_decimal(cadena)
+        return numero if numero is not None else False
     
     # Entra una cadena separada por un caracter (coma) y devuelve una l i s t a   c o n   c a d a   i t e m 
     @staticmethod
     def cadena_to_lista(cadena:str, char:str=','):  
         """ >>> Entra Una cadena separada por comaas, retorna una list de coma en coma 
         Entra: 'cadena, de , ejemplo' |   Sale: ['cadena', 'de', 'ejemplo'] """      
-        try:            
-            if not isinstance(cadena, str): return None
-            cadena = cadena.strip()
-            # if not StringTo.esFrase(cadena): return None            
-
-            # ELIMINAR LAS COMAS AL INICIO Y AL FINAL 
-            if cadena.startswith(char) or cadena.endswith(char):
-                cadena = cadena.strip(char)
-            # CONVIERTE LA CADENA EN UNA LISTA
-            lst_str = cadena.split(sep=char)
-            if not lst_str: 
-                return None
-
-            # QUITA LOS ESPACIOS DELANTE Y DETRAS DE CADA ITEM
-            lst_retorno = [str(item).strip() for item in lst_str]
-
-            return lst_retorno
-        except Exception as e:
-            return None
+        return separar_lista(cadena, char)
 
    
 

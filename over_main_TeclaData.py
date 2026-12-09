@@ -8,51 +8,37 @@ from datetime import time
 dat = {}
 permite_nulo = False
 
+def pedir_y_mostrar(**config):
+    """Pide un dato independiente y lo muestra si no se ha cancelado."""
+    global dat
+    dat = Sdata.get_data(**config)
+    if dat is not None:
+        print(dat)
+
 def sdata_int():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='int', tipo = int,msg_entrada='INTRODUCE UN ENTERO', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='int', tipo=int, msg_entrada='INTRODUCE UN ENTERO', permite_nulo=permite_nulo)
 def sdata_float():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='float', tipo = float,msg_entrada='INTRODUCE UN FLOAT', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='float', tipo=float, msg_entrada='INTRODUCE UN FLOAT', permite_nulo=permite_nulo)
 def sdata_str():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='str',tipo=str,msg_entrada='INTRODUCE UN STRING', permite_nulo = True)
-    print(dat)
+    pedir_y_mostrar(key_dict='str', tipo=str, msg_entrada='INTRODUCE UN STRING', permite_nulo=True)
 def sdata_bool():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='bool',tipo=bool,msg_entrada='QUIERES CONTINUAR( V / F )?', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='bool', tipo=bool, msg_entrada='QUIERES CONTINUAR( V / F )?', permite_nulo=permite_nulo)
 def sdata_dni():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='dni',tipo='DNI',msg_entrada='INTRODUCE DNI (nnnnnnnnA)', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='dni', tipo='DNI', msg_entrada='INTRODUCE DNI (nnnnnnnnA)', permite_nulo=permite_nulo)
 def sdata_email():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='email',tipo='EMAIL',msg_entrada='INTRODUCE email (a@a)', permite_nulo=permite_nulo)    
-    print(dat)
-    print(dat)
+    pedir_y_mostrar(key_dict='email', tipo='EMAIL', msg_entrada='INTRODUCE email (a@a)', permite_nulo=permite_nulo)
 def sdata_ip():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='ip',tipo='IP',msg_entrada='INTRODUCE IP (127.0.0.1)', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='ip', tipo='IP', msg_entrada='INTRODUCE IP (127.0.0.1)', permite_nulo=permite_nulo)
 def sdata_date():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='dat',tipo=date,msg_entrada='INTRODUCE FECHA (dd/mm/yyyy)', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='dat', tipo=date, msg_entrada='INTRODUCE FECHA (dd/mm/yyyy)', permite_nulo=permite_nulo)
 def sdata_time():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='hor',tipo=time,msg_entrada='INTRODUCE HORA (HH:MM)', permite_nulo=permite_nulo)    
-    print(dat)
+    pedir_y_mostrar(key_dict='hor', tipo=time, msg_entrada='INTRODUCE HORA (HH:MM)', permite_nulo=permite_nulo)
 def sdata_list():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='list',tipo=list,msg_entrada='LISTA SEPARANDO POR COMAS (1,2,3,...)', permite_nulo=permite_nulo)
-    print(dat)
+    pedir_y_mostrar(key_dict='list', tipo=list, msg_entrada='LISTA SEPARANDO POR COMAS (1,2,3,...)', permite_nulo=permite_nulo)
+def sdata_matrix():
+    pedir_y_mostrar(key_dict='matrix', tipo='MATRIX', msg_entrada='MATRIZ COMO LISTA DE LISTAS ([[1,2], [3,4]])', permite_nulo=permite_nulo)
 def sdata_between():
-    global dat
-    dat = Sdata.get_data( dicc=dat,key_dict='between',tipo='between',msg_entrada=['(V)ERTICAL', '(H)ORIZONTAL'], permite_nulo=permite_nulo, valores_between=['V', 'H'])    
-    print(dat)
+    pedir_y_mostrar(key_dict='between', tipo='between', msg_entrada=['(V)ERTICAL', '(H)ORIZONTAL'], permite_nulo=permite_nulo, valores_between=['V', 'H'])
 
 def sdata_reset():
     global dat
@@ -83,7 +69,7 @@ def info():
     >>> CLASE ESTÁTICA ENTRA UNA KEY STR Y DEVUELVE UN DICCIONARIO CON VALUE LA ENTRADA X TECLADO 
     CON EL TIPO CORRECTO O VALOR POR DEFECTO O NULO (DEPENDIENDO DE LA CONFIGURACION).
 
-    LOS TIPOS DE DATOS PUEDEN SER: str, int, float, bool, date, time, 'IP', 'DNI', 'EMAIL', 'BETWEEN', list, set, tuple.
+    LOS TIPOS DE DATOS PUEDEN SER: str, int, float, bool, date, time, 'IP', 'DNI', 'EMAIL', 'BETWEEN', 'MATRIX', list, set, tuple.
 
     EL DICCIONARIO SE PUEDE IR AUTO-INCREMETANDO... INTRODUCIENDO DICC COMO PARAMETRO OPCIONAL DE UN DICCIONARIO QUE EXISTA.
 
@@ -116,7 +102,7 @@ def main():
     The_X_Men.addX(titulo='SUB_ESPECIALS', padre='MenuPpal', ipadre='ESPECIALS',
                     lst_items=[("DNI",sdata_dni), ("MAIL",sdata_email), ("IP", sdata_ip)])
     The_X_Men.addX(titulo='SUB_ITERADORES', padre='MenuPpal', ipadre='ITERADORES',
-                    lst_items=[("LIST",sdata_list), ("TUPLE",sdata_list), ("SET", sdata_list)])
+                    lst_items=[("LIST",sdata_list), ("TUPLE",sdata_list), ("SET", sdata_list), ("MATRIX", sdata_matrix)])
     The_X_Men.addX(titulo='SUB_MYSCELANEA', padre='MenuPpal', ipadre='MYSCELANEA',
                     lst_items=[("RESET VALOR BY DEF",sdata_reset), ("GET VALOR BYDEF",sdata_get), ("SET VALOR BYDEF",sdata_set)])
 
